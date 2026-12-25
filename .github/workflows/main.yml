@@ -1,0 +1,43 @@
+
+name: Build IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Recuperer le projet
+        uses: actions/checkout@v4
+
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+
+      - name: Generer le projet Xcode
+        run: xcodegen generate
+
+      - name: Compiler l'application iPhone
+        run: |
+          xcodebuild \
+            -project TestApp.xcodeproj \
+            -scheme TestApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Creer le fichier IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/TestApp.app Payload/
+          zip -r TestApp.ipa Payload
+
+      - name: Recuperer le fichier IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: TestApp-ipa
+          path: TestApp.ipa
